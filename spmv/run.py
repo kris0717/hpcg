@@ -3,6 +3,9 @@ import os
 from pathlib import Path
 import subprocess
 import shlex
+import argparse
+import json
+import platform
 
 HERE = Path(__file__).resolve().parent
 FLAGS = ["-std=c++17", "-O3", "-Wall", "-Wextra", "-fopenmp", "-mavx2", "-mfma",
@@ -21,4 +24,18 @@ def build(target):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--bench", type=Path, help="write measurements in a new directory")
+    args = parser.parse_args()
     subprocess.run([build("test")], check=True)
+    if args.bench:
+        exe = build("bench")
+        output = args.bench.resolve()
+        output.mkdir(parents=True, exist_ok=False)
+        compiler = os.environ.get("CXX", "g++")
+        version = subprocess.check_output([compiler, "--version"], text=True).splitlines()[0]
+        metadata = dict(compiler=version, flags=FLAGS, platform=platform.platform(),
+                        python=platform.python_version(), omp={k: v for k, v in os.environ.items()
+                                                             if k.startswith("OMP_")})
+        (output / "build.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
+        subprocess.run([exe], cwd=output, check=True)
