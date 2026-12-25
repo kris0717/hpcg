@@ -26,6 +26,7 @@ def build(target):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--bench", type=Path, help="write measurements in a new directory")
+    parser.add_argument("--reuse", type=Path, help="write setup-inclusive batches to a new CSV")
     args = parser.parse_args()
     subprocess.run([build("test")], check=True)
     if args.bench:
@@ -39,3 +40,7 @@ if __name__ == "__main__":
                                                              if k.startswith("OMP_")})
         (output / "build.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
         subprocess.run([exe], cwd=output, check=True)
+    if args.reuse:
+        exe = build("reuse")
+        with args.reuse.open("x", encoding="utf-8") as stream:
+            subprocess.run([exe], stdout=stream, check=True)

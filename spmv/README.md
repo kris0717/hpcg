@@ -46,6 +46,17 @@ git -C ../spmv-notes diff --exit-code -- data
 - 校准用 3 个各有 2²³ 个 double 的数组执行 a=b+1.5c，按 24 B/项计。另测每线程 8 条独立的四路双精度 FMA 链，每条 2,000,000 次。在两项校准中也预热 3 次，测 11 轮。这是实测参照，受线程调度、缓存和写分配影响。
 - analyze.py 检查试验组合、重复、缺失和非零元总数，再报告中位数及四分位数。更改试验矩阵、线程和次数时，需要同步调整其开头的常量。[字段与公式](https://github.com/kris0717/spmv-notes/blob/main/data/README.md) 说明了带宽口径和两个加速比的分母。
 
+## 把转换时间算回去
+
+在已生成的 96³、27 点矩阵上，单独运行 16 线程批量测试。每批重建一次 CSR 与区间，固定 x，连续计算 1、24 或 100 次后才停表，排除释放内存和正确性检查。每种长度先预热 1 批，再测 7 批，交替安排两种内核的先后次序。输出中的 rows_faster 是跨行版本快于同轮参考实现的次数。
+
+```sh
+python spmv/run.py --reuse spmv/build/reuse.csv
+python spmv/batches.py spmv/build/reuse.csv
+```
+
+输出 CSV 使用新文件名。复核[已发布的批量记录](https://github.com/kris0717/spmv-notes/blob/main/data/reuse.csv)时，可以直接运行第二条命令并给出下载文件的路径。
+
 ## 带宽模型的单独核对
 
 [PR #88](https://github.com/hpcg-benchmark/hpcg/pull/88) 只涉及多重网格写入量统计。report_fixture.cpp 使用固定时间，两层、一次后平滑时的写入量应为 4,704 B。它不会参与上述计时，下面的命令适用于安装了 g++ 的 Linux。
