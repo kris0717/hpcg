@@ -4,6 +4,10 @@
 
 Jack Dongarra and Michael Heroux and Piotr Luszczek
 
+**Fork experiment** — [CPU SpMV: reference, CSR, AVX2 and row reuse](spmv/README.md)
+with [measurements and plots](https://github.com/kris0717/spmv-notes).
+The upstream benchmark sources are unchanged on this branch.
+
 Revision: 3.1
 
 Date: March 28, 2019
