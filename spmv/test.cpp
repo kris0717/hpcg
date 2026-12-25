@@ -1,4 +1,5 @@
-#include "problem.hpp"
+#include "kernels.hpp"
+#include <algorithm>
 #include <iostream>
 #include <omp.h>
 using namespace spmv;
@@ -34,5 +35,30 @@ int main() {
       }
     }
   }
-  std::cout << "Grid and CSR checks passed\n";
+  for (int threads : {1, 3}) {
+    omp_set_num_threads(threads);
+    for (int side : {1, 2, 5, 6, 9, 18, 19, 34, 37}) {
+      for (int points : {7, 19, 27}) {
+        for (bool varying : {false, true}) {
+          Grid grid(side, points, varying);
+          Csr csr(grid.a);
+          RowPlan plan(csr);
+          if (varying) check(plan.simd_rows() == 0);
+          if (!varying && side >= 6) check(plan.simd_rows() > 0);
+          Values x(csr.rows()), ref(x.size()), y(x.size());
+          for (int i = 0; i < csr.rows(); ++i) x[i] = std::sin(i * 0.57);
+          grid.multiply(x, ref);
+          for (int variant : {0, 1, 2}) {
+            std::fill(y.begin(), y.end(), NAN);
+            if (variant == 0) csr.multiply(x.data(), y.data());
+            if (variant == 1) gather(csr, x.data(), y.data());
+            if (variant == 2) plan.multiply(x.data(), y.data());
+            for (int i = 0; i < csr.rows(); ++i)
+              check(std::abs(ref[i] - y[i]) <= 1e-12 * (1 + std::abs(ref[i])));
+          }
+        }
+      }
+    }
+  }
+  std::cout << "PASS: 18 stencil counts and 108 input/thread combinations\n";
 }
